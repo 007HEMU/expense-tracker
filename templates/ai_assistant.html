@@ -1,0 +1,615 @@
+{% extends "base.html" %}
+
+{% block title %}AI Assistant - Expense Tracker{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        height: 400px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 15px;
+        background-color: #f8f9fa;
+    }
+    .message {
+        margin-bottom: 15px;
+        padding: 10px 15px;
+        border-radius: 15px;
+        max-width: 80%;
+    }
+    .user-message {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        margin-left: auto;
+        border-bottom-right-radius: 5px;
+    }
+    .ai-message {
+        background: white;
+        border: 1px solid #dee2e6;
+        margin-right: auto;
+        border-bottom-left-radius: 5px;
+    }
+    .ai-typing {
+        display: none;
+        padding: 10px 15px;
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 15px;
+        margin-right: auto;
+        border-bottom-left-radius: 5px;
+    }
+    .typing-dots {
+        display: inline-block;
+    }
+    .typing-dots::after {
+        content: '';
+        animation: typing 1.5s infinite;
+    }
+    @keyframes typing {
+        0%, 20% { content: ''; }
+        40% { content: '.'; }
+        60% { content: '..'; }
+        80%, 100% { content: '...'; }
+    }
+    .feature-card {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        transition: transform 0.2s;
+    }
+    .feature-card:hover {
+        transform: translateY(-5px);
+    }
+    .quick-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .quick-action-btn {
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.3);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .quick-action-btn:hover {
+        background: rgba(255,255,255,0.3);
+        transform: translateY(-2px);
+    }
+    .input-group {
+        position: relative;
+    }
+    .send-btn {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        border: none;
+        color: white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    .send-btn:hover {
+        transform: translateY(-50%) scale(1.1);
+    }
+    .insight-card {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-left: 4px solid #28a745;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-robot me-2"></i>AI Assistant
+    </h1>
+    <p class="page-subtitle">Your intelligent financial companion. Ask questions, get insights, and manage expenses naturally.</p>
+</div>
+
+<div class="row">
+    <!-- AI Chat Interface -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Chat with AI Assistant</h5>
+            </div>
+            <div class="card-body">
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <div class="quick-action-btn" onclick="sendQuickMessage('How much did I spend on food this month?')">
+                        <i class="fas fa-utensils me-1"></i>Food Spending
+                    </div>
+                    <div class="quick-action-btn" onclick="sendQuickMessage('What are my spending trends?')">
+                        <i class="fas fa-chart-line me-1"></i>Spending Trends
+                    </div>
+                    <div class="quick-action-btn" onclick="sendQuickMessage('Give me budget recommendations')">
+                        <i class="fas fa-piggy-bank me-1"></i>Budget Tips
+                    </div>
+                    <div class="quick-action-btn" onclick="sendQuickMessage('Add expense: spent 500 on lunch')">
+                        <i class="fas fa-plus me-1"></i>Add Expense
+                    </div>
+                    <div class="quick-action-btn" onclick="sendQuickMessage('What are my biggest expenses?')">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Big Expenses
+                    </div>
+                    <div class="quick-action-btn" onclick="sendQuickMessage('Predict my spending for next month')">
+                        <i class="fas fa-crystal-ball me-1"></i>Predictions
+                    </div>
+                </div>
+
+                <!-- Chat Messages -->
+                <div class="chat-container" id="chatContainer">
+                    <div class="message ai-message">
+                        <strong>AI Assistant:</strong> Hello! I'm your AI financial assistant. I can help you with:
+                        <ul class="mb-0 mt-2">
+                            <li>Analyzing your spending patterns</li>
+                            <li>Adding expenses using natural language</li>
+                            <li>Providing budget recommendations</li>
+                            <li>Predicting future expenses</li>
+                            <li>Detecting unusual spending</li>
+                        </ul>
+                        <br>Try asking me something like "How much did I spend on food this month?" or "Add expense: spent 500 on lunch"
+                    </div>
+                </div>
+
+                <!-- AI Typing Indicator -->
+                <div class="ai-typing" id="aiTyping">
+                    <strong>AI Assistant:</strong> <span class="typing-dots">Thinking</span>
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-group mt-3">
+                    <input type="text" class="form-control" id="messageInput" placeholder="Ask me anything about your expenses..." onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Features Panel -->
+    <div class="col-lg-4">
+        <!-- Smart Insights -->
+        <div class="feature-card">
+            <h6><i class="fas fa-lightbulb me-2"></i>Smart Insights</h6>
+            <div id="smartInsights">
+                <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                Loading insights...
+            </div>
+        </div>
+
+        <!-- Anomaly Detection -->
+        <div class="feature-card" style="background: linear-gradient(45deg, #ff6b6b, #ee5a24);">
+            <h6><i class="fas fa-exclamation-triangle me-2"></i>Anomaly Detection</h6>
+            <p class="mb-2">I can detect unusual spending patterns and alert you to potential issues.</p>
+            <button class="btn btn-light btn-sm" onclick="checkAnomalies()">
+                <i class="fas fa-search me-1"></i>Check for Anomalies
+            </button>
+        </div>
+
+        <!-- Prediction Engine -->
+        <div class="feature-card" style="background: linear-gradient(45deg, #f39c12, #e67e22);">
+            <h6><i class="fas fa-crystal-ball me-2"></i>Future Predictions</h6>
+            <div id="predictions">
+                <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                Loading predictions...
+            </div>
+        </div>
+
+        <!-- Natural Language Examples -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-question-circle me-2"></i>Try These Examples</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="fas fa-arrow-right text-primary me-2"></i>"Spent 500 on lunch at restaurant"</li>
+                    <li class="mb-2"><i class="fas fa-arrow-right text-primary me-2"></i>"How much did I spend on entertainment?"</li>
+                    <li class="mb-2"><i class="fas fa-arrow-right text-primary me-2"></i>"What's my biggest expense category?"</li>
+                    <li class="mb-2"><i class="fas fa-arrow-right text-primary me-2"></i>"Give me budget saving tips"</li>
+                    <li class="mb-2"><i class="fas fa-arrow-right text-primary me-2"></i>"Predict my spending for next month"</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let conversationHistory = [];
+
+    // Load AI insights on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSmartInsights();
+        loadPredictions();
+    });
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+
+    function sendQuickMessage(message) {
+        document.getElementById('messageInput').value = message;
+        sendMessage();
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const message = input.value.trim();
+        
+        if (!message) return;
+
+        // Add user message to chat
+        addMessage(message, 'user');
+        input.value = '';
+
+        // Show typing indicator
+        showTypingIndicator();
+
+        try {
+            // Check if it's an expense addition
+            if (message.toLowerCase().includes('spent') || message.toLowerCase().includes('paid') || message.toLowerCase().includes('bought')) {
+                await handleExpenseAddition(message);
+            } else {
+                await handleGeneralQuestion(message);
+            }
+        } catch (error) {
+            console.error('Error processing message:', error);
+            addMessage('Sorry, I encountered an error. Please try again.', 'ai');
+        }
+
+        hideTypingIndicator();
+    }
+
+    async function handleExpenseAddition(message) {
+        try {
+            const response = await fetch('/api/ai/natural-language', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ text: message })
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                
+                if (result.amount && result.description) {
+                    // Ask user to confirm
+                    const confirmMessage = `I detected an expense: ${result.description} for ₹${result.amount} in category ${result.category}. Would you like me to add this? (Type 'yes' to confirm)`;
+                    addMessage(confirmMessage, 'ai');
+                    
+                    // Store the pending expense
+                    window.pendingExpense = result;
+                } else {
+                    addMessage('I couldn\'t extract expense details from your message. Please try being more specific, like "Spent 500 on lunch at restaurant".', 'ai');
+                }
+            } else {
+                addMessage('Sorry, I couldn\'t process that expense. Please try again.', 'ai');
+            }
+        } catch (error) {
+            addMessage('Sorry, I encountered an error processing your expense. Please try again.', 'ai');
+        }
+    }
+
+    async function handleGeneralQuestion(message) {
+        // Check for specific question types
+        if (message.toLowerCase().includes('how much') && message.toLowerCase().includes('spend')) {
+            await handleSpendingQuestion(message);
+        } else if (message.toLowerCase().includes('trend') || message.toLowerCase().includes('pattern')) {
+            await handleTrendQuestion(message);
+        } else if (message.toLowerCase().includes('predict') || message.toLowerCase().includes('future')) {
+            await handlePredictionQuestion(message);
+        } else if (message.toLowerCase().includes('budget') || message.toLowerCase().includes('tip')) {
+            await handleBudgetQuestion(message);
+        } else if (message.toLowerCase().includes('biggest') || message.toLowerCase().includes('largest')) {
+            await handleBiggestExpenseQuestion(message);
+        } else {
+            // Get general insights
+            await handleGeneralInsights(message);
+        }
+    }
+
+    async function handleSpendingQuestion(message) {
+        try {
+            const response = await fetch('/api/expenses');
+            const expenses = await response.json();
+            
+            // Extract category from message
+            const categories = ['food', 'entertainment', 'transportation', 'shopping', 'healthcare', 'utilities', 'education'];
+            let targetCategory = null;
+            
+            for (const category of categories) {
+                if (message.toLowerCase().includes(category)) {
+                    targetCategory = category;
+                    break;
+                }
+            }
+
+            if (targetCategory) {
+                const categoryExpenses = expenses.filter(exp => 
+                    exp.category.toLowerCase().includes(targetCategory)
+                );
+                const total = categoryExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+                addMessage(`You've spent ₹${total.toFixed(2)} on ${targetCategory} related expenses.`, 'ai');
+            } else {
+                const total = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+                addMessage(`You've spent a total of ₹${total.toFixed(2)} on all expenses.`, 'ai');
+            }
+        } catch (error) {
+            addMessage('Sorry, I couldn\'t retrieve your spending data. Please try again.', 'ai');
+        }
+    }
+
+    async function handleTrendQuestion(message) {
+        try {
+            const response = await fetch('/api/ai/insights');
+            if (response.ok) {
+                const insights = await response.json();
+                if (insights.insights && insights.insights.length > 0) {
+                    const trendInsights = insights.insights.filter(insight => 
+                        insight.toLowerCase().includes('trend') || 
+                        insight.toLowerCase().includes('increase') || 
+                        insight.toLowerCase().includes('decrease')
+                    );
+                    
+                    if (trendInsights.length > 0) {
+                        addMessage(trendInsights[0], 'ai');
+                    } else {
+                        addMessage(insights.insights[0], 'ai');
+                    }
+                } else {
+                    addMessage('I need more expense data to analyze your spending trends. Keep adding expenses!', 'ai');
+                }
+            } else {
+                addMessage('Sorry, I couldn\'t analyze your spending trends. Please try again.', 'ai');
+            }
+        } catch (error) {
+            addMessage('Sorry, I encountered an error analyzing your trends. Please try again.', 'ai');
+        }
+    }
+
+    async function handlePredictionQuestion(message) {
+        try {
+            const response = await fetch('/api/ai/predict?months=3');
+            if (response.ok) {
+                const prediction = await response.json();
+                const confidence = Math.round(prediction.confidence * 100);
+                
+                addMessage(`Based on your spending patterns, I predict you'll spend approximately ₹${prediction.predicted_monthly.toFixed(2)} per month over the next 3 months (confidence: ${confidence}%).`, 'ai');
+            } else {
+                addMessage('I need more expense data to make accurate predictions. Keep adding expenses!', 'ai');
+            }
+        } catch (error) {
+            addMessage('Sorry, I couldn\'t generate predictions. Please try again.', 'ai');
+        }
+    }
+
+    async function handleBudgetQuestion(message) {
+        try {
+            const response = await fetch('/api/ai/insights');
+            if (response.ok) {
+                const insights = await response.json();
+                if (insights.recommendations && insights.recommendations.length > 0) {
+                    addMessage(insights.recommendations[0], 'ai');
+                } else {
+                    addMessage('Here are some general budget tips: 1) Track all your expenses, 2) Set spending limits for categories, 3) Review your spending regularly, 4) Look for areas to reduce costs.', 'ai');
+                }
+            } else {
+                addMessage('Here are some general budget tips: 1) Track all your expenses, 2) Set spending limits for categories, 3) Review your spending regularly, 4) Look for areas to reduce costs.', 'ai');
+            }
+        } catch (error) {
+            addMessage('Here are some general budget tips: 1) Track all your expenses, 2) Set spending limits for categories, 3) Review your spending regularly, 4) Look for areas to reduce costs.', 'ai');
+        }
+    }
+
+    async function handleBiggestExpenseQuestion(message) {
+        try {
+            const response = await fetch('/api/expenses');
+            const expenses = await response.json();
+            
+            if (expenses.length > 0) {
+                const sortedExpenses = expenses.sort((a, b) => b.amount - a.amount);
+                const biggest = sortedExpenses[0];
+                
+                addMessage(`Your biggest expense was ${biggest.description} (${biggest.category}) for ₹${biggest.amount.toFixed(2)} on ${new Date(biggest.date).toLocaleDateString()}.`, 'ai');
+            } else {
+                addMessage('You haven\'t added any expenses yet. Start tracking your spending to see your biggest expenses!', 'ai');
+            }
+        } catch (error) {
+            addMessage('Sorry, I couldn\'t find your biggest expenses. Please try again.', 'ai');
+        }
+    }
+
+    async function handleGeneralInsights(message) {
+        try {
+            const response = await fetch('/api/ai/insights');
+            if (response.ok) {
+                const insights = await response.json();
+                if (insights.insights && insights.insights.length > 0) {
+                    addMessage(insights.insights[0], 'ai');
+                } else {
+                    addMessage('I\'m here to help you track and analyze your expenses. Try asking me about your spending patterns, adding expenses, or getting budget recommendations!', 'ai');
+                }
+            } else {
+                addMessage('I\'m here to help you track and analyze your expenses. Try asking me about your spending patterns, adding expenses, or getting budget recommendations!', 'ai');
+            }
+        } catch (error) {
+            addMessage('I\'m here to help you track and analyze your expenses. Try asking me about your spending patterns, adding expenses, or getting budget recommendations!', 'ai');
+        }
+    }
+
+    function addMessage(message, sender) {
+        const container = document.getElementById('chatContainer');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}-message`;
+        messageDiv.innerHTML = `<strong>${sender === 'user' ? 'You' : 'AI Assistant'}:</strong> ${message}`;
+        
+        container.appendChild(messageDiv);
+        container.scrollTop = container.scrollHeight;
+        
+        // Store in conversation history
+        conversationHistory.push({ sender, message });
+    }
+
+    function showTypingIndicator() {
+        document.getElementById('aiTyping').style.display = 'block';
+        document.getElementById('chatContainer').scrollTop = document.getElementById('chatContainer').scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+        document.getElementById('aiTyping').style.display = 'none';
+    }
+
+    async function loadSmartInsights() {
+        try {
+            const response = await fetch('/api/ai/insights');
+            if (response.ok) {
+                const insights = await response.json();
+                displaySmartInsights(insights);
+            } else {
+                document.getElementById('smartInsights').innerHTML = '<p class="small">Unable to load insights</p>';
+            }
+        } catch (error) {
+            document.getElementById('smartInsights').innerHTML = '<p class="small">Unable to load insights</p>';
+        }
+    }
+
+    function displaySmartInsights(insights) {
+        const container = document.getElementById('smartInsights');
+        
+        if (insights.insights && insights.insights.length > 0) {
+            container.innerHTML = `<p class="small">${insights.insights[0]}</p>`;
+        } else {
+            container.innerHTML = '<p class="small">Add more expenses to get insights!</p>';
+        }
+    }
+
+    async function loadPredictions() {
+        try {
+            const response = await fetch('/api/ai/predict?months=1');
+            if (response.ok) {
+                const prediction = await response.json();
+                const confidence = Math.round(prediction.confidence * 100);
+                document.getElementById('predictions').innerHTML = `
+                    <p class="small mb-2">Next month: ₹${prediction.predicted_monthly.toFixed(2)}</p>
+                    <p class="small">Confidence: ${confidence}%</p>
+                `;
+            } else {
+                document.getElementById('predictions').innerHTML = '<p class="small">Need more data</p>';
+            }
+        } catch (error) {
+            document.getElementById('predictions').innerHTML = '<p class="small">Unable to load</p>';
+        }
+    }
+
+    async function checkAnomalies() {
+        try {
+            const response = await fetch('/api/expenses');
+            const expenses = await response.json();
+            
+            if (expenses.length === 0) {
+                addMessage('No expenses found to check for anomalies.', 'ai');
+                return;
+            }
+
+            // Check the most recent expense for anomalies
+            const latestExpense = expenses[0];
+            const anomalyResponse = await fetch('/api/ai/anomaly', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ amount: latestExpense.amount })
+            });
+
+            if (anomalyResponse.ok) {
+                const anomaly = await anomalyResponse.json();
+                if (anomaly.is_anomalous) {
+                    addMessage(`⚠️ I detected an unusual expense: ${latestExpense.description} for ₹${latestExpense.amount.toFixed(2)}. This amount is significantly higher than your typical spending.`, 'ai');
+                } else {
+                    addMessage('✅ No unusual spending patterns detected in your recent expenses.', 'ai');
+                }
+            } else {
+                addMessage('Sorry, I couldn\'t check for anomalies. Please try again.', 'ai');
+            }
+        } catch (error) {
+            addMessage('Sorry, I encountered an error checking for anomalies. Please try again.', 'ai');
+        }
+    }
+
+    // Handle expense confirmation
+    document.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter' && window.pendingExpense) {
+            const input = document.getElementById('messageInput');
+            const message = input.value.toLowerCase().trim();
+            
+            if (message === 'yes' || message === 'y') {
+                confirmAndAddExpense();
+            } else if (message === 'no' || message === 'n') {
+                addMessage('Expense not added. You can try again with a different description.', 'ai');
+                window.pendingExpense = null;
+                input.value = '';
+            }
+        }
+    });
+
+    async function confirmAndAddExpense() {
+        if (!window.pendingExpense) return;
+
+        try {
+            const response = await fetch('/api/expenses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    description: window.pendingExpense.description,
+                    amount: window.pendingExpense.amount,
+                    category: window.pendingExpense.category,
+                    date: new Date().toISOString().split('T')[0] + 'T00:00:00'
+                })
+            });
+
+            if (response.ok) {
+                addMessage('✅ Expense added successfully!', 'ai');
+                // Refresh insights
+                loadSmartInsights();
+                loadPredictions();
+            } else {
+                addMessage('❌ Failed to add expense. Please try again.', 'ai');
+            }
+        } catch (error) {
+            addMessage('❌ Error adding expense. Please try again.', 'ai');
+        }
+
+        window.pendingExpense = null;
+        document.getElementById('messageInput').value = '';
+    }
+</script>
+{% endblock %}

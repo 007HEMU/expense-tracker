@@ -1,0 +1,732 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Expense Tracker{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 400px;
+        width: 100%;
+    }
+    .chart-card {
+        transition: transform 0.2s;
+        margin-bottom: 20px;
+    }
+    .chart-card:hover {
+        transform: translateY(-5px);
+    }
+    .insight-card {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .trend-indicator {
+        font-size: 1.2rem;
+        margin-left: 10px;
+    }
+    .trend-up {
+        color: #28a745;
+    }
+    .trend-down {
+        color: #dc3545;
+    }
+    .time-filter {
+        background: rgba(255,255,255,0.95);
+        border-radius: 15px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+    .metric-card {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .metric-value {
+        font-size: 2rem;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    .metric-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-chart-bar me-2"></i>Analytics
+    </h1>
+    <p class="page-subtitle">Deep insights into your spending patterns and financial trends.</p>
+</div>
+
+<!-- Time Filter -->
+<div class="time-filter">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>Time Period</h5>
+        </div>
+        <div class="col-md-6 text-end">
+            <select class="form-select d-inline-block w-auto" id="timeFilter">
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 3 Months</option>
+                <option value="365">Last Year</option>
+                <option value="all">All Time</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-value" id="totalSpent">₹0.00</div>
+            <div class="metric-label">Total Spent</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-value" id="avgDaily">₹0.00</div>
+            <div class="metric-label">Daily Average</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card" style="background: linear-gradient(45deg, #ff6b6b, #ee5a24);">
+            <div class="metric-value" id="predictedMonthly">₹0.00</div>
+            <div class="metric-label">AI Predicted (Next Month)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card" style="background: linear-gradient(45deg, #f39c12, #e67e22);">
+            <div class="metric-value" id="predictionConfidence">0%</div>
+            <div class="metric-label">Prediction Confidence</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-value" id="topCategory">-</div>
+            <div class="metric-label">Top Category</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-value" id="totalTransactions">0</div>
+            <div class="metric-label">Transactions</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card chart-card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Category Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card chart-card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Daily Spending Trend</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="dailyTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card chart-card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-chart-area me-2"></i>Monthly Spending Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card chart-card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-doughnut me-2"></i>Category Breakdown</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Insights Section -->
+<div class="row">
+    <div class="col-12">
+        <div class="card chart-card">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Spending Insights</h5>
+            </div>
+            <div class="card-body">
+                <div class="row" id="insightsContainer">
+                    <!-- Insights will be generated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Insights Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card chart-card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-robot me-2"></i>AI-Powered Insights & Predictions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-lightbulb text-warning me-2"></i>Spending Insights</h6>
+                        <div id="aiInsights" class="mb-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            Loading insights...
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-chart-line text-success me-2"></i>Future Predictions</h6>
+                        <div id="aiPredictions" class="mb-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            Loading predictions...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Expenses Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card chart-card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Top 10 Highest Expenses</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topExpensesTable">
+                            <!-- Top expenses will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let categoryChart, dailyTrendChart, monthlyChart, doughnutChart;
+    let allExpenses = [];
+
+    // Load analytics on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAnalytics();
+        initializeCharts();
+    });
+
+    // Time filter change
+    document.getElementById('timeFilter').addEventListener('change', function() {
+        loadAnalytics();
+    });
+
+    async function loadAnalytics() {
+        try {
+            const response = await fetch('/api/expenses');
+            allExpenses = await response.json();
+            
+            const timeFilter = document.getElementById('timeFilter').value;
+            const filteredExpenses = filterExpensesByTime(allExpenses, timeFilter);
+            
+            updateMetrics(filteredExpenses);
+            updateCharts(filteredExpenses);
+            generateInsights(filteredExpenses);
+            displayTopExpenses(filteredExpenses);
+            
+            // Load AI insights and predictions
+            loadAIInsights();
+            loadAIPredictions();
+        } catch (error) {
+            console.error('Error loading analytics:', error);
+        }
+    }
+
+    function filterExpensesByTime(expenses, days) {
+        if (days === 'all') return expenses;
+        
+        const cutoffDate = new Date();
+        cutoffDate.setDate(cutoffDate.getDate() - parseInt(days));
+        
+        return expenses.filter(expense => new Date(expense.date) >= cutoffDate);
+    }
+
+    function updateMetrics(expenses) {
+        const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const days = document.getElementById('timeFilter').value === 'all' ? 
+            Math.max(1, Math.ceil((new Date() - new Date(expenses[expenses.length - 1]?.date || new Date())) / (1000 * 60 * 60 * 24))) :
+            parseInt(document.getElementById('timeFilter').value);
+        
+        const avgDaily = total / days;
+        
+        // Find top category
+        const categories = {};
+        expenses.forEach(expense => {
+            categories[expense.category] = (categories[expense.category] || 0) + expense.amount;
+        });
+        const topCategory = Object.keys(categories).reduce((a, b) => categories[a] > categories[b] ? a : b, 'None');
+
+        document.getElementById('totalSpent').textContent = `₹${total.toFixed(2)}`;
+        document.getElementById('avgDaily').textContent = `₹${avgDaily.toFixed(2)}`;
+        document.getElementById('topCategory').textContent = topCategory;
+        document.getElementById('totalTransactions').textContent = expenses.length;
+    }
+
+    function initializeCharts() {
+        // Category Pie Chart
+        const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+        categoryChart = new Chart(categoryCtx, {
+            type: 'pie',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                        '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ₹${value.toFixed(2)} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Daily Trend Line Chart
+        const dailyCtx = document.getElementById('dailyTrendChart').getContext('2d');
+        dailyTrendChart = new Chart(dailyCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Daily Spending',
+                    data: [],
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + value.toFixed(2);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Monthly Bar Chart
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        monthlyChart = new Chart(monthlyCtx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Monthly Expenses',
+                    data: [],
+                    backgroundColor: 'rgba(255, 193, 7, 0.8)',
+                    borderColor: 'rgba(255, 193, 7, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + value.toFixed(2);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Doughnut Chart
+        const doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
+        doughnutChart = new Chart(doughnutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                        '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 12
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function updateCharts(expenses) {
+        // Update Category Chart
+        const categories = {};
+        expenses.forEach(expense => {
+            categories[expense.category] = (categories[expense.category] || 0) + expense.amount;
+        });
+
+        const categoryLabels = Object.keys(categories);
+        const categoryData = Object.values(categories);
+        
+        categoryChart.data.labels = categoryLabels;
+        categoryChart.data.datasets[0].data = categoryData;
+        categoryChart.update();
+
+        // Update Daily Trend Chart
+        const dailyData = getDailySpendingData(expenses);
+        dailyTrendChart.data.labels = dailyData.labels;
+        dailyTrendChart.data.datasets[0].data = dailyData.data;
+        dailyTrendChart.update();
+
+        // Update Monthly Chart
+        const monthlyData = getMonthlySpendingData(expenses);
+        monthlyChart.data.labels = monthlyData.labels;
+        monthlyChart.data.datasets[0].data = monthlyData.data;
+        monthlyChart.update();
+
+        // Update Doughnut Chart
+        doughnutChart.data.labels = categoryLabels;
+        doughnutChart.data.datasets[0].data = categoryData;
+        doughnutChart.update();
+    }
+
+    function getDailySpendingData(expenses) {
+        const days = parseInt(document.getElementById('timeFilter').value);
+        const dailySpending = {};
+        
+        // Initialize all days with 0
+        for (let i = days - 1; i >= 0; i--) {
+            const date = new Date();
+            date.setDate(date.getDate() - i);
+            const dateKey = date.toISOString().split('T')[0];
+            dailySpending[dateKey] = 0;
+        }
+
+        // Add expense amounts
+        expenses.forEach(expense => {
+            const dateKey = expense.date.split('T')[0];
+            if (dailySpending.hasOwnProperty(dateKey)) {
+                dailySpending[dateKey] += expense.amount;
+            }
+        });
+
+        const labels = Object.keys(dailySpending).map(date => {
+            const d = new Date(date);
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        });
+        const data = Object.values(dailySpending);
+
+        return { labels, data };
+    }
+
+    function getMonthlySpendingData(expenses) {
+        const monthlySpending = {};
+        
+        expenses.forEach(expense => {
+            const monthKey = expense.date.substring(0, 7); // YYYY-MM
+            monthlySpending[monthKey] = (monthlySpending[monthKey] || 0) + expense.amount;
+        });
+
+        const sortedMonths = Object.keys(monthlySpending).sort();
+        const labels = sortedMonths.map(month => {
+            const [year, monthNum] = month.split('-');
+            return new Date(year, monthNum - 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        });
+        const data = sortedMonths.map(month => monthlySpending[month]);
+
+        return { labels, data };
+    }
+
+    function generateInsights(expenses) {
+        const insights = [];
+        
+        if (expenses.length === 0) {
+            insights.push({
+                title: 'No Data Available',
+                description: 'Add some expenses to see insights about your spending patterns.',
+                icon: 'fas fa-info-circle'
+            });
+        } else {
+            // Top spending category
+            const categories = {};
+            expenses.forEach(expense => {
+                categories[expense.category] = (categories[expense.category] || 0) + expense.amount;
+            });
+            const topCategory = Object.keys(categories).reduce((a, b) => categories[a] > categories[b] ? a : b);
+            const topCategoryAmount = categories[topCategory];
+            const topCategoryPercentage = ((topCategoryAmount / expenses.reduce((sum, e) => sum + e.amount, 0)) * 100).toFixed(1);
+            
+            insights.push({
+                title: 'Top Spending Category',
+                description: `${topCategory} accounts for ${topCategoryPercentage}% of your total spending (₹${topCategoryAmount.toFixed(2)})`,
+                icon: 'fas fa-chart-pie'
+            });
+
+            // Average daily spending
+            const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const days = parseInt(document.getElementById('timeFilter').value);
+            const avgDaily = total / days;
+            
+            insights.push({
+                title: 'Daily Average',
+                description: `You spend an average of ₹${avgDaily.toFixed(2)} per day`,
+                icon: 'fas fa-calendar-day'
+            });
+
+            // Most expensive day
+            const dailyTotals = {};
+            expenses.forEach(expense => {
+                const date = expense.date.split('T')[0];
+                dailyTotals[date] = (dailyTotals[date] || 0) + expense.amount;
+            });
+            const mostExpensiveDay = Object.keys(dailyTotals).reduce((a, b) => dailyTotals[a] > dailyTotals[b] ? a : b);
+            const mostExpensiveAmount = dailyTotals[mostExpensiveDay];
+            
+            insights.push({
+                title: 'Highest Spending Day',
+                description: `${new Date(mostExpensiveDay).toLocaleDateString()} was your most expensive day with ₹${mostExpensiveAmount.toFixed(2)}`,
+                icon: 'fas fa-arrow-up'
+            });
+
+            // Spending frequency
+            const uniqueDays = Object.keys(dailyTotals).length;
+            const spendingFrequency = ((uniqueDays / days) * 100).toFixed(1);
+            
+            insights.push({
+                title: 'Spending Frequency',
+                description: `You made purchases on ${spendingFrequency}% of the days in this period`,
+                icon: 'fas fa-clock'
+            });
+        }
+
+        const container = document.getElementById('insightsContainer');
+        container.innerHTML = insights.map(insight => `
+            <div class="col-md-6 col-lg-3 mb-3">
+                <div class="insight-card">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="${insight.icon} fa-2x me-3"></i>
+                        <h6 class="mb-0">${insight.title}</h6>
+                    </div>
+                    <p class="mb-0 small">${insight.description}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function displayTopExpenses(expenses) {
+        const sortedExpenses = expenses.sort((a, b) => b.amount - a.amount).slice(0, 10);
+        const tableBody = document.getElementById('topExpensesTable');
+        
+        if (sortedExpenses.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No expenses found</td></tr>';
+            return;
+        }
+
+        tableBody.innerHTML = sortedExpenses.map(expense => `
+            <tr>
+                <td>${new Date(expense.date).toLocaleDateString()}</td>
+                <td>${expense.description}</td>
+                <td><span class="badge bg-primary">${expense.category}</span></td>
+                <td class="fw-bold text-danger">₹${expense.amount.toFixed(2)}</td>
+            </tr>
+        `).join('');
+    }
+
+    // AI Functions
+    async function loadAIInsights() {
+        try {
+            const response = await fetch('/api/ai/insights');
+            if (response.ok) {
+                const insights = await response.json();
+                displayAIInsights(insights);
+            } else {
+                document.getElementById('aiInsights').innerHTML = '<p class="text-muted">Unable to load AI insights</p>';
+            }
+        } catch (error) {
+            console.error('Error loading AI insights:', error);
+            document.getElementById('aiInsights').innerHTML = '<p class="text-muted">Unable to load AI insights</p>';
+        }
+    }
+
+    async function loadAIPredictions() {
+        try {
+            const response = await fetch('/api/ai/predict?months=3');
+            if (response.ok) {
+                const prediction = await response.json();
+                displayAIPredictions(prediction);
+                updatePredictionMetrics(prediction);
+            } else {
+                document.getElementById('aiPredictions').innerHTML = '<p class="text-muted">Unable to load predictions</p>';
+            }
+        } catch (error) {
+            console.error('Error loading AI predictions:', error);
+            document.getElementById('aiPredictions').innerHTML = '<p class="text-muted">Unable to load predictions</p>';
+        }
+    }
+
+    function displayAIInsights(insights) {
+        const insightsDiv = document.getElementById('aiInsights');
+        
+        if (!insights.insights || insights.insights.length === 0) {
+            insightsDiv.innerHTML = '<p class="text-muted">Add more expenses to get personalized insights!</p>';
+            return;
+        }
+
+        let content = '<ul class="list-unstyled">';
+        insights.insights.slice(0, 3).forEach(insight => {
+            content += `<li class="mb-2"><i class="fas fa-arrow-right text-primary me-2"></i>${insight}</li>`;
+        });
+        content += '</ul>';
+
+        if (insights.recommendations && insights.recommendations.length > 0) {
+            content += '<hr><strong>Recommendations:</strong><ul class="list-unstyled">';
+            insights.recommendations.slice(0, 2).forEach(rec => {
+                content += `<li class="mb-2"><i class="fas fa-check text-success me-2"></i>${rec}</li>`;
+            });
+            content += '</ul>';
+        }
+
+        insightsDiv.innerHTML = content;
+    }
+
+    function displayAIPredictions(prediction) {
+        const predictionsDiv = document.getElementById('aiPredictions');
+        
+        const confidence = Math.round(prediction.confidence * 100);
+        const confidenceColor = confidence > 70 ? 'text-success' : confidence > 50 ? 'text-warning' : 'text-danger';
+        
+        let content = `
+            <div class="mb-3">
+                <strong>Next 3 Months Prediction:</strong><br>
+                <span class="h5 text-primary">₹${prediction.predicted_total.toFixed(2)}</span>
+            </div>
+            <div class="mb-3">
+                <strong>Monthly Average:</strong><br>
+                <span class="h6 text-info">₹${prediction.predicted_monthly.toFixed(2)}</span>
+            </div>
+            <div>
+                <strong>Confidence Level:</strong><br>
+                <span class="h6 ${confidenceColor}">${confidence}%</span>
+            </div>
+        `;
+
+        predictionsDiv.innerHTML = content;
+    }
+
+    function updatePredictionMetrics(prediction) {
+        document.getElementById('predictedMonthly').textContent = `₹${prediction.predicted_monthly.toFixed(2)}`;
+        document.getElementById('predictionConfidence').textContent = `${Math.round(prediction.confidence * 100)}%`;
+    }
+</script>
+{% endblock %}

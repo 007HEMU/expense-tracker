@@ -1,0 +1,513 @@
+{% extends "base_enhanced.html" %}
+
+{% block title %}Dashboard - AI Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <h1 class="page-title">
+        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+    </h1>
+    <p class="page-subtitle">Welcome back, {{ current_user.username }}! Here's your financial overview.</p>
+</div>
+
+<div class="row">
+    <!-- Summary Cards -->
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="card h-100 fade-in">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-3">
+                    <div class="bg-primary bg-gradient rounded-circle p-3 me-3">
+                        <i class="fas fa-wallet text-white fa-2x"></i>
+                    </div>
+                </div>
+                <h5 class="card-title">Total Expenses</h5>
+                <h3 class="text-primary" id="total-expenses">₹0</h3>
+                <p class="text-muted mb-0">This month</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="card h-100 fade-in">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-3">
+                    <div class="bg-success bg-gradient rounded-circle p-3 me-3">
+                        <i class="fas fa-chart-line text-white fa-2x"></i>
+                    </div>
+                </div>
+                <h5 class="card-title">Monthly Budget</h5>
+                <h3 class="text-success" id="monthly-budget">₹0</h3>
+                <div class="progress mt-2">
+                    <div class="progress-bar bg-success" id="budget-progress" role="progressbar" style="width: 0%"></div>
+                </div>
+                <small class="text-muted" id="budget-usage">0% used</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="card h-100 fade-in">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-3">
+                    <div class="bg-info bg-gradient rounded-circle p-3 me-3">
+                        <i class="fas fa-receipt text-white fa-2x"></i>
+                    </div>
+                </div>
+                <h5 class="card-title">Transactions</h5>
+                <h3 class="text-info" id="total-transactions">0</h3>
+                <p class="text-muted mb-0">This month</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-4">
+        <div class="card h-100 fade-in">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-3">
+                    <div class="bg-warning bg-gradient rounded-circle p-3 me-3">
+                        <i class="fas fa-robot text-white fa-2x"></i>
+                    </div>
+                </div>
+                <h5 class="card-title">AI Insights</h5>
+                <h3 class="text-warning" id="ai-insights-count">0</h3>
+                <p class="text-muted mb-0">Available</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Charts -->
+    <div class="col-lg-8 mb-4">
+        <div class="card fade-in">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-area me-2"></i>Spending Trends
+                </h5>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary btn-sm active" onclick="updateChart('daily')">Daily</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="updateChart('weekly')">Weekly</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="updateChart('monthly')">Monthly</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="trendsChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Category Breakdown
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Expenses -->
+    <div class="col-lg-6 mb-4">
+        <div class="card fade-in">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-clock me-2"></i>Recent Expenses
+                </h5>
+                <a href="{{ url_for('expense_history') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                <div id="recent-expenses-list">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+                        <p>Loading recent expenses...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Insights -->
+    <div class="col-lg-6 mb-4">
+        <div class="card fade-in">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>AI Insights
+                </h5>
+                <button class="btn btn-outline-primary btn-sm" onclick="refreshInsights()">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="ai-insights">
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+                        <p>Loading insights...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('add_expense') }}" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-2"></i>Add Expense
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('recurring_expenses') }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-redo me-2"></i>Recurring Expenses
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('budgets') }}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-piggy-bank me-2"></i>Set Budget
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('ai_assistant') }}" class="btn btn-outline-warning w-100">
+                            <i class="fas fa-robot me-2"></i>AI Assistant
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Options -->
+<div class="row">
+    <div class="col-12">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-download me-2"></i>Export Data
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <a href="/api/export/csv" class="btn btn-outline-secondary w-100">
+                            <i class="fas fa-file-csv me-2"></i>Export as CSV
+                        </a>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <button class="btn btn-outline-secondary w-100" onclick="exportToPDF()">
+                            <i class="fas fa-file-pdf me-2"></i>Export as PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let trendsChart, categoryChart;
+let currentChartType = 'daily';
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+    initializeCharts();
+    loadRecentExpenses();
+    loadAIInsights();
+});
+
+// Load dashboard statistics
+function loadDashboardData() {
+    fetch('/api/statistics')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('total-expenses').textContent = formatCurrency(data.total_expenses);
+            document.getElementById('total-transactions').textContent = data.total_count;
+            
+            // Budget information
+            const monthlyBudget = 50000; // This should come from user settings
+            const currentMonthExpenses = data.monthly_expenses[new Date().toISOString().slice(0, 7)] || 0;
+            const budgetUsage = (currentMonthExpenses / monthlyBudget) * 100;
+            
+            document.getElementById('monthly-budget').textContent = formatCurrency(monthlyBudget);
+            document.getElementById('budget-progress').style.width = Math.min(budgetUsage, 100) + '%';
+            document.getElementById('budget-usage').textContent = budgetUsage.toFixed(1) + '% used';
+            
+            // Update progress bar color based on usage
+            const progressBar = document.getElementById('budget-progress');
+            if (budgetUsage > 80) {
+                progressBar.className = 'progress-bar bg-danger';
+            } else if (budgetUsage > 60) {
+                progressBar.className = 'progress-bar bg-warning';
+            } else {
+                progressBar.className = 'progress-bar bg-success';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+            showAlert('Error loading dashboard data', 'danger');
+        });
+}
+
+// Initialize charts
+function initializeCharts() {
+    // Trends Chart
+    const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+    trendsChart = new Chart(trendsCtx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Daily Expenses',
+                data: [],
+                borderColor: 'rgb(102, 126, 234)',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return formatCurrency(value);
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Category Chart
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    categoryChart = new Chart(categoryCtx, {
+        type: 'doughnut',
+        data: {
+            labels: [],
+            datasets: [{
+                data: [],
+                backgroundColor: [
+                    '#667eea', '#764ba2', '#f093fb', '#f5576c',
+                    '#4facfe', '#00f2fe', '#43e97b', '#38f9d7',
+                    '#fa709a', '#fee140', '#a8edea', '#fed6e3'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+
+    // Load initial chart data
+    updateChartData();
+}
+
+// Update chart data
+function updateChartData() {
+    fetch('/api/chart-data')
+        .then(response => response.json())
+        .then(data => {
+            // Update trends chart
+            const labels = Object.keys(data.daily_expenses).reverse();
+            const values = labels.map(label => data.daily_expenses[label]);
+            
+            trendsChart.data.labels = labels.map(label => {
+                const date = new Date(label);
+                return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+            });
+            trendsChart.data.datasets[0].data = values;
+            trendsChart.update();
+
+            // Update category chart
+            const categories = Object.keys(data.category_percentages);
+            const percentages = Object.values(data.category_percentages);
+            
+            categoryChart.data.labels = categories;
+            categoryChart.data.datasets[0].data = percentages;
+            categoryChart.update();
+        })
+        .catch(error => {
+            console.error('Error loading chart data:', error);
+        });
+}
+
+// Update chart type
+function updateChart(type) {
+    currentChartType = type;
+    
+    // Update button states
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Update chart data based on type
+    updateChartData();
+}
+
+// Load recent expenses
+function loadRecentExpenses() {
+    fetch('/api/expenses')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('recent-expenses-list');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-3"></i>
+                        <p>No expenses yet</p>
+                        <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm">Add Your First Expense</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            const recentExpenses = data.slice(0, 5);
+            container.innerHTML = recentExpenses.map(expense => `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary bg-gradient rounded-circle p-2 me-3">
+                            <i class="fas fa-receipt text-white"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">${expense.description}</h6>
+                            <small class="text-muted">${expense.category} • ${formatDate(expense.date)}</small>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <h6 class="mb-0 text-primary">${formatCurrency(expense.amount)}</h6>
+                    </div>
+                </div>
+            `).join('');
+        })
+        .catch(error => {
+            console.error('Error loading recent expenses:', error);
+            document.getElementById('recent-expenses-list').innerHTML = `
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                    <p>Error loading expenses</p>
+                </div>
+            `;
+        });
+}
+
+// Load AI insights
+function loadAIInsights() {
+    fetch('/api/ai/insights')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('ai-insights');
+            const insightsCount = data.insights.length;
+            
+            document.getElementById('ai-insights-count').textContent = insightsCount;
+            
+            if (insightsCount === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-robot fa-2x mb-3"></i>
+                        <p>Add more expenses to get AI insights</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="mb-3">
+                    <h6 class="text-primary">Insights</h6>
+                    <ul class="list-unstyled">
+                        ${data.insights.slice(0, 3).map(insight => `
+                            <li class="mb-2">
+                                <i class="fas fa-lightbulb text-warning me-2"></i>
+                                ${insight}
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+                <div>
+                    <h6 class="text-success">Recommendations</h6>
+                    <ul class="list-unstyled">
+                        ${data.recommendations.slice(0, 2).map(rec => `
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                ${rec}
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+            `;
+        })
+        .catch(error => {
+            console.error('Error loading AI insights:', error);
+            document.getElementById('ai-insights').innerHTML = `
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                    <p>Error loading insights</p>
+                </div>
+            `;
+        });
+}
+
+// Refresh insights
+function refreshInsights() {
+    loadAIInsights();
+    showAlert('Insights refreshed!', 'success');
+}
+
+// Export to PDF (placeholder)
+function exportToPDF() {
+    showAlert('PDF export feature coming soon!', 'info');
+}
+
+// Listen for theme changes
+window.addEventListener('themeChanged', function(event) {
+    // Update chart colors based on theme
+    const isDark = event.detail === 'dark';
+    
+    if (trendsChart) {
+        trendsChart.options.scales.y.grid.color = isDark ? '#404040' : '#e9ecef';
+        trendsChart.options.scales.x.grid.color = isDark ? '#404040' : '#e9ecef';
+        trendsChart.update();
+    }
+    
+    if (categoryChart) {
+        categoryChart.update();
+    }
+});
+</script>
+{% endblock %}
