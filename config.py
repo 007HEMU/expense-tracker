@@ -12,11 +12,13 @@ class Config:
     MONGODB_USERNAME = os.environ.get('MONGODB_USERNAME')
     MONGODB_PASSWORD = os.environ.get('MONGODB_PASSWORD')
     
-    # MongoDB URI
-    if MONGODB_USERNAME and MONGODB_PASSWORD:
-        MONGODB_URI = f"mongodb://{MONGODB_USERNAME}:{MONGODB_PASSWORD}@{MONGODB_HOST}:{MONGODB_PORT}/{MONGODB_DB}"
-    else:
-        MONGODB_URI = f"mongodb://{MONGODB_HOST}:{MONGODB_PORT}/{MONGODB_DB}"
+    # MongoDB URI - Support for MongoDB Atlas connection string
+    MONGODB_URI = os.environ.get('MONGODB_URI')
+    if not MONGODB_URI:
+        if MONGODB_USERNAME and MONGODB_PASSWORD:
+            MONGODB_URI = f"mongodb://{MONGODB_USERNAME}:{MONGODB_PASSWORD}@{MONGODB_HOST}:{MONGODB_PORT}/{MONGODB_DB}"
+        else:
+            MONGODB_URI = f"mongodb://{MONGODB_HOST}:{MONGODB_PORT}/{MONGODB_DB}"
     
     # JWT Configuration
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY') or 'jwt-secret-key-change-this'
@@ -29,7 +31,7 @@ class Config:
     GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid_configuration"
     
     # File Upload Configuration
-    UPLOAD_FOLDER = 'uploads'
+    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER', 'uploads')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'pdf'}
     
@@ -44,9 +46,12 @@ class Config:
     DEFAULT_MONTHLY_BUDGET = 50000  # Default budget in INR
     
     # AI Configuration
-    AI_MODEL_PATH = 'ai_models/'
+    AI_MODEL_PATH = os.environ.get('AI_MODEL_PATH', 'ai_models/')
     ANOMALY_THRESHOLD = 2.5  # Z-score threshold for anomaly detection
     
     # Notification Configuration
     ENABLE_NOTIFICATIONS = os.environ.get('ENABLE_NOTIFICATIONS', 'true').lower() in ['true', 'on', '1']
     BUDGET_ALERT_THRESHOLD = 0.8  # Alert when 80% of budget is used
+    
+    # Production Configuration
+    DEBUG = os.environ.get('FLASK_DEBUG', 'false').lower() in ['true', 'on', '1']

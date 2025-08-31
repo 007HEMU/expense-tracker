@@ -21,3 +21,4 @@ Pillow>=10.4.0
 reportlab==4.0.4
 flask-mail==0.9.1
 apscheduler==3.10.4
+gunicorn==21.2.0

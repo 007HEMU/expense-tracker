@@ -1,0 +1,49 @@
+# Flask Configuration
+# Copy this file to .env and fill in your actual values
+
+# Flask Secret Key (generate a secure random key)
+SECRET_KEY=your-secret-key-here
+
+# JWT Secret Key (generate a secure random key)
+JWT_SECRET_KEY=your-jwt-secret-key-here
+
+# MongoDB Configuration
+# For local MongoDB
+MONGODB_URI=mongodb://localhost:27017/expense_tracker
+
+# For MongoDB Atlas (recommended for production)
+# MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/expense_tracker
+
+# Development Settings
+FLASK_DEBUG=true
+FLASK_ENV=development
+
+# Optional: Individual MongoDB settings (if not using URI)
+# MONGODB_HOST=localhost
+# MONGODB_PORT=27017
+# MONGODB_DB=expense_tracker
+# MONGODB_USERNAME=
+# MONGODB_PASSWORD=
+
+# Google OAuth (optional - for Google login)
+# GOOGLE_CLIENT_ID=your-google-client-id
+# GOOGLE_CLIENT_SECRET=your-google-client-secret
+
+# Email Configuration (optional - for notifications)
+# MAIL_SERVER=smtp.gmail.com
+# MAIL_PORT=587
+# MAIL_USE_TLS=true
+# MAIL_USERNAME=your-email@gmail.com
+# MAIL_PASSWORD=your-app-password
+
+# File Upload Settings
+UPLOAD_FOLDER=uploads
+MAX_CONTENT_LENGTH=16777216
+
+# AI Configuration
+AI_MODEL_PATH=ai_models/
+ANOMALY_THRESHOLD=2.5
+
+# Notification Settings
+ENABLE_NOTIFICATIONS=true
+BUDGET_ALERT_THRESHOLD=0.8

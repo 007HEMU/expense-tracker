@@ -1,294 +1,225 @@
-# 💰 Expense Tracker - Full Stack Web Application
+# Expense Tracker
 
-A comprehensive expense tracking application built with Flask and MongoDB, featuring AI-powered insights, beautiful UI, and advanced analytics.
+A comprehensive expense tracking application built with Flask, MongoDB, and AI-powered features.
 
-## ✨ Features
+## Features
 
-### 🎯 Core Features
-- **User Authentication**: Secure login/register system
-- **Expense Management**: Add, edit, delete, and categorize expenses
-- **Real-time Analytics**: Interactive charts and statistics
-- **Export Functionality**: CSV export for expense data
-- **Responsive Design**: Works on desktop and mobile devices
+- 📊 **Expense Management**: Add, edit, and delete expenses with categories
+- 📈 **Analytics & Reports**: Visual charts and statistics for spending patterns
+- 🤖 **AI Assistant**: Smart expense categorization and anomaly detection
+- 💰 **Budget Management**: Set and track monthly budgets by category
+- 🔄 **Recurring Expenses**: Automate recurring expense tracking
+- 🔔 **Notifications**: Budget alerts and spending notifications
+- 📱 **Responsive Design**: Works on desktop and mobile devices
+- 🔐 **User Authentication**: Secure login and registration system
 
-### 🤖 AI-Powered Features
-- **Smart Categorization**: Automatically categorize expenses based on description
-- **Natural Language Processing**: Add expenses using natural language
-- **Anomaly Detection**: Detect unusual spending patterns
-- **Predictive Analytics**: Forecast future expenses
-- **Smart Insights**: Get personalized spending recommendations
+## Tech Stack
 
-### 📊 Advanced Analytics
-- **Category Breakdown**: Visual representation of spending by category
-- **Monthly Trends**: Track spending patterns over time
-- **Daily Spending**: Monitor daily expense trends
-- **Budget Tracking**: Set and monitor budget goals
-- **Recurring Expenses**: Manage regular payments and subscriptions
-- **Notifications**: Get alerts for budget overruns and anomalies
+- **Backend**: Flask (Python)
+- **Database**: MongoDB with MongoEngine ODM
+- **AI/ML**: scikit-learn, NLTK, TextBlob
+- **Frontend**: HTML, CSS, JavaScript
+- **Authentication**: Flask-Login, JWT
+- **Deployment**: Vercel
 
-## 🚀 Quick Start
+## Local Development
 
 ### Prerequisites
-- Python 3.8 or higher
-- pip (Python package installer)
-- MongoDB (see setup instructions below)
 
-### MongoDB Setup
-
-1. **Install MongoDB**
-   
-   **Windows:**
-   - Download MongoDB Community Server from: https://www.mongodb.com/try/download/community
-   - Run the installer and follow the installation wizard
-   - Make sure to install MongoDB as a service
-   
-   **macOS:**
-   ```bash
-   brew tap mongodb/brew
-   brew install mongodb-community
-   brew services start mongodb-community
-   ```
-   
-   **Linux (Ubuntu):**
-   ```bash
-   sudo apt-get update
-   sudo apt-get install -y mongodb-org
-   sudo systemctl start mongod
-   sudo systemctl enable mongod
-   ```
-
-2. **Setup Database (Optional)**
-   ```bash
-   python setup_mongodb.py
-   ```
+- Python 3.8+
+- MongoDB (local or MongoDB Atlas)
+- pip
 
 ### Installation
 
-1. **Clone or download the project**
+1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone <your-repo-url>
    cd expense-tracker
    ```
 
-2. **Run the startup script**
+2. **Create virtual environment**
    ```bash
-   python start.py
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
    ```
-   
-   Or on Windows:
-   ```bash
-   run.bat
-   ```
-   
-   This will automatically:
-   - Install all required dependencies
-   - Set up NLTK data
-   - Create necessary directories
-   - Check MongoDB connection
-   - Start the Flask application
 
-3. **Access the application**
-   - Open your browser and go to: `http://localhost:5000`
-   - Register a new account or login with existing credentials
-
-### Alternative Installation
-
-If you prefer manual installation:
-
-1. **Install dependencies**
+3. **Install dependencies**
    ```bash
    pip install -r requirements.txt
    ```
 
-2. **Download NLTK data**
+4. **Set up environment variables**
+   Create a `.env` file in the root directory:
    ```bash
-   python -c "import nltk; nltk.download('punkt')"
+   # Copy the template
+   cp env_template.txt .env
+   ```
+   
+   Then edit `.env` with your actual values:
+   ```env
+   SECRET_KEY=your-secret-key-here
+   MONGODB_URI=mongodb://localhost:27017/expense_tracker
+   JWT_SECRET_KEY=your-jwt-secret-key
+   FLASK_DEBUG=true
+   ```
+   
+   **Generate secure keys:**
+   ```bash
+   python -c "import secrets; print('SECRET_KEY=' + ''.join(secrets.choice('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()') for _ in range(32))); print('JWT_SECRET_KEY=' + secrets.token_urlsafe(64))"
    ```
 
-3. **Start the application**
+5. **Run the application**
    ```bash
    python app.py
    ```
 
-## 📱 How to Use
+6. **Access the application**
+   Open your browser and go to `http://localhost:5000`
 
-### 1. Getting Started
-- **Register**: Create a new account with username, email, and password
-- **Login**: Access your personalized dashboard
-- **Dashboard**: View overview of your expenses and statistics
+## GitHub Setup
 
-### 2. Adding Expenses
-- **Manual Entry**: Use the "Add Expense" page for detailed entry
-- **AI Categorization**: The system will automatically suggest categories
-- **Natural Language**: Try phrases like "Spent $25 on lunch at McDonald's"
+### 1. Initialize Git Repository
+```bash
+git init
+git add .
+git commit -m "Initial commit: Expense Tracker with Flask and MongoDB"
+```
 
-### 3. Managing Expenses
-- **View History**: See all your expenses with filtering options
-- **Edit/Delete**: Modify or remove expenses as needed
-- **Export**: Download your expense data as CSV
+### 2. Create GitHub Repository
+1. Go to [GitHub](https://github.com) and create a new repository
+2. Don't initialize with README (we already have one)
+3. Copy the repository URL
 
-### 4. Analytics & Insights
-- **Charts**: Visual breakdown of spending by category and time
-- **AI Insights**: Get personalized recommendations
-- **Predictions**: View forecasted future expenses
-- **Anomaly Detection**: Identify unusual spending patterns
+### 3. Push to GitHub
+```bash
+git remote add origin https://github.com/yourusername/expense-tracker.git
+git branch -M main
+git push -u origin main
+```
 
-### 5. Budget Management
-- **Set Budgets**: Create monthly budgets for different categories
-- **Track Progress**: Monitor spending against budget limits
-- **Get Alerts**: Receive notifications when approaching budget limits
+## Vercel Deployment
 
-### 6. Recurring Expenses
-- **Add Recurring**: Set up regular payments and subscriptions
-- **Automatic Tracking**: Monitor recurring expenses over time
-- **Frequency Control**: Set daily, weekly, monthly, or yearly recurrence
+### Prerequisites
 
-## 🛠️ Technical Details
+- Vercel account
+- MongoDB Atlas account (recommended for production)
+- GitHub repository
 
-### Backend Technologies
-- **Flask**: Web framework
-- **MongoDB**: NoSQL database
-- **MongoEngine**: MongoDB ODM
-- **Flask-Login**: User authentication
-- **scikit-learn**: Machine learning for AI features
-- **NLTK**: Natural language processing
-- **Pandas**: Data manipulation and analysis
+### Deployment Steps
 
-### Frontend Technologies
-- **Bootstrap 5**: Responsive UI framework
-- **Chart.js**: Interactive charts and graphs
-- **Font Awesome**: Icons
-- **Vanilla JavaScript**: Dynamic functionality
+1. **Prepare your MongoDB database**
+   - Create a MongoDB Atlas cluster (recommended)
+   - Get your connection string
+   - Or use a local MongoDB instance
 
-### Database
-- **MongoDB**: NoSQL database for flexible data storage
-- **Collections**: users, expenses, recurring_expenses, budgets, notifications
+2. **Connect GitHub to Vercel**
+   - Go to [Vercel Dashboard](https://vercel.com/dashboard)
+   - Click "New Project"
+   - Import your GitHub repository
+   - Vercel will automatically detect it's a Python project
 
-## 📁 Project Structure
+3. **Set up environment variables in Vercel**
+   In your Vercel project settings, add these environment variables:
+   ```
+   SECRET_KEY=your-production-secret-key
+   MONGODB_URI=your-mongodb-connection-string
+   JWT_SECRET_KEY=your-production-jwt-secret
+   FLASK_DEBUG=false
+   ```
+
+4. **Deploy to Vercel**
+   - Vercel will automatically deploy when you push to GitHub
+   - Or click "Deploy" in the Vercel dashboard
+   vercel login
+   
+   # Deploy
+   vercel
+   ```
+
+   **Option B: Using GitHub Integration**
+   - Push your code to GitHub
+   - Connect your GitHub repository to Vercel
+   - Vercel will automatically deploy on every push
+
+4. **Configure custom domain (optional)**
+   - Go to your Vercel project settings
+   - Add your custom domain
+   - Configure DNS settings
+
+### Environment Variables for Production
+
+Make sure to set these environment variables in your Vercel project:
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `SECRET_KEY` | Flask secret key for sessions | `your-super-secret-key-here` |
+| `MONGODB_URI` | MongoDB connection string | `mongodb+srv://user:pass@cluster.mongodb.net/db` |
+| `JWT_SECRET_KEY` | JWT token secret | `your-jwt-secret-key` |
+| `FLASK_DEBUG` | Debug mode (set to false for production) | `false` |
+| `MAIL_USERNAME` | Email username (optional) | `your-email@gmail.com` |
+| `MAIL_PASSWORD` | Email password (optional) | `your-app-password` |
+
+### File Structure for Vercel
 
 ```
 expense-tracker/
-├── app.py                 # Main Flask application
-├── models.py              # MongoDB models
-├── ai_service.py          # AI/ML functionality
-├── config.py              # Configuration settings
-├── start.py              # Startup script
-├── setup_mongodb.py      # MongoDB setup script
-├── run.bat               # Windows startup script
-├── requirements.txt      # Python dependencies
-├── templates/            # HTML templates
-│   ├── base.html         # Base template
-│   ├── dashboard.html    # Dashboard page
-│   ├── login.html        # Login page
-│   ├── register.html     # Registration page
-│   ├── add_expense.html  # Add expense page
-│   ├── analytics.html    # Analytics page
-│   ├── budgets.html      # Budget management
-│   ├── recurring_expenses.html # Recurring expenses
-│   ├── notifications.html # Notifications
-│   └── ...              # Other templates
+├── api/
+│   └── index.py          # Vercel serverless function entry point
 ├── static/               # Static files (CSS, JS, images)
-│   ├── css/
-│   ├── js/
-│   └── img/
-├── ai_models/            # Trained ML models
-└── uploads/              # File uploads
+├── templates/            # HTML templates
+├── ai_models/            # AI model files
+├── app.py               # Main Flask application
+├── config.py            # Configuration settings
+├── models.py            # Database models
+├── ai_service.py        # AI service functions
+├── requirements.txt     # Python dependencies
+├── vercel.json          # Vercel configuration
+└── README.md            # This file
 ```
 
-## 🔧 Configuration
+## AI Features
 
-### Environment Variables
-Create a `.env` file in the root directory:
+The application includes several AI-powered features:
 
-```env
-SECRET_KEY=your-secret-key-here
-MONGODB_HOST=localhost
-MONGODB_PORT=27017
-MONGODB_DB=expense_tracker
-MONGODB_USERNAME=your_username
-MONGODB_PASSWORD=your_password
-FLASK_ENV=development
-```
+- **Smart Categorization**: Automatically categorizes expenses based on description
+- **Anomaly Detection**: Identifies unusual spending patterns
+- **Expense Analysis**: Provides insights and recommendations
 
-### Database Configuration
-The application uses MongoDB by default. You can configure the connection in `config.py`:
+## API Endpoints
 
-```python
-MONGODB_HOST = 'localhost'
-MONGODB_PORT = 27017
-MONGODB_DB = 'expense_tracker'
-```
+### Authentication
+- `POST /login` - User login
+- `POST /register` - User registration
+- `GET /logout` - User logout
 
-## 🚀 Deployment
+### Expenses
+- `GET /api/expenses` - Get all expenses
+- `POST /api/expenses` - Add new expense
+- `PUT /api/expenses/<id>` - Update expense
+- `DELETE /api/expenses/<id>` - Delete expense
 
-### Local Development
-```bash
-python app.py
-```
+### Analytics
+- `GET /api/statistics` - Get spending statistics
+- `GET /api/export/csv` - Export expenses to CSV
 
-### Production Deployment
-1. Set `FLASK_ENV=production`
-2. Use a production WSGI server (Gunicorn, uWSGI)
-3. Configure MongoDB with authentication
-4. Set up HTTPS with SSL certificates
-5. Use MongoDB Atlas for cloud hosting
+### AI Features
+- `POST /api/ai/analyze` - Analyze expense text
+- `POST /api/ai/categorize` - Categorize expense
+- `GET /api/ai/anomaly-detection` - Detect anomalies
 
-## 🐛 Troubleshooting
-
-### Common Issues
-
-1. **MongoDB Connection Error**
-   - Ensure MongoDB is running: `mongod --version`
-   - Check MongoDB service status
-   - Verify connection settings in `config.py`
-
-2. **Import Errors**
-   - Ensure all dependencies are installed: `pip install -r requirements.txt`
-   - Check Python version (3.8+ required)
-
-3. **NLTK Data Missing**
-   - Run: `python -c "import nltk; nltk.download('punkt')"`
-
-4. **Port Already in Use**
-   - Change the port in `app.py`: `app.run(port=5001)`
-   - Or kill the process using port 5000
-
-### MongoDB Issues
-
-1. **Installation Problems**
-   - Run `python setup_mongodb.py` for guided setup
-   - Follow official MongoDB installation guide
-
-2. **Connection Issues**
-   - Check if MongoDB service is running
-   - Verify host and port settings
-   - Check firewall settings
-
-### Getting Help
-- Check the console output for error messages
-- Ensure MongoDB is running and accessible
-- Verify Python and pip versions
-
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Test thoroughly
+4. Add tests if applicable
 5. Submit a pull request
 
-## 📄 License
+## License
 
-This project is open source and available under the MIT License.
+This project is licensed under the MIT License.
 
-## 🙏 Acknowledgments
+## Support
 
-- Flask community for the excellent web framework
-- MongoDB team for the powerful NoSQL database
-- Bootstrap team for the responsive UI components
-- scikit-learn team for the machine learning library
-- Chart.js for the beautiful charts
-
----
-
-**Happy Expense Tracking! 💰📊**
+For support and questions, please open an issue on GitHub.

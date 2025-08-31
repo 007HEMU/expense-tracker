@@ -16,6 +16,9 @@ from models import User, Expense, RecurringExpense, Budget, Notification
 app = Flask(__name__)
 app.config.from_object(Config)
 
+# Set debug mode from config
+app.debug = app.config.get('DEBUG', False)
+
 # Connect to MongoDB
 connect(host=app.config['MONGODB_URI'])
 
@@ -559,4 +562,5 @@ def update_settings():
     })
 
 if __name__ == '__main__':
+    # For local development
     app.run(debug=True, host='0.0.0.0', port=5000)
